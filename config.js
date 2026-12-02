@@ -18,6 +18,6 @@ module.exports = {
     ahorcado: { name: 'Ahorcado', desc: 'Adiviná la palabra letra por letra: en grupo o en duelo.', min: 2, max: 8, board: true },
     naval: { name: 'Batalla naval', desc: 'Hundí la flota de tu rival antes de que hunda la tuya.', min: 2, max: 2, board: true },
     desconfio: { name: 'Desconfío', desc: 'Juego de cartas de engaño: tirá cartas y desconfiá del rival.', min: 2, max: 6, board: true },
-    puntos: { name: 'Tateti chino', desc: 'Uní puntos, cerrá cuadrados y sumá: quien cierra repite turno.', min: 2, max: 4, board: true }
+    puntos: { name: 'Cajas y puntos', desc: 'Uní puntos, cerrá cuadrados y sumá: quien cierra repite turno.', min: 2, max: 4, board: true }
   }
 };
