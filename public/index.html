@@ -40,6 +40,17 @@ select{background:var(--felt);color:var(--chalk);border:1px solid var(--line);bo
 .back{display:inline-block;width:34px;height:48px;border-radius:5px;border:1px solid var(--line);background:repeating-linear-gradient(45deg,#2c6b73,#2c6b73 4px,#215646 4px,#215646 8px)}
 #fleet{position:relative;max-width:340px}
 .dship{position:absolute;background:#aab5b0;border:2px solid #173f33;border-radius:6px;cursor:grab;touch-action:none;z-index:2}
+.pc{width:100%;max-width:420px}
+.pc svg{display:block;width:100%;height:auto;touch-action:manipulation}
+.pc-hit{fill:transparent;cursor:pointer}
+.pc-ln{stroke:var(--line);stroke-width:5;stroke-linecap:round;pointer-events:none}
+.pc-ln.set{stroke-width:6}.pc-ln.last{stroke-width:9}
+.pc-hit:hover+.pc-ln{stroke:var(--chalk)}
+.pc-dot{fill:var(--chalk)}
+.pc-lbl{font-weight:700;font-size:20px;text-anchor:middle;dominant-baseline:central}
+.pc-pl{display:inline-block;margin:0 12px 4px 0;padding:2px 8px;border-radius:8px;border:2px solid transparent}
+.pc-pl.on{border-color:currentColor}
+:root{--p0:#f2b632;--p1:#6ec1ff;--p2:#ff7a6b;--p3:#c79bff}
 </style>
 <link rel="stylesheet" href="/cartas.css">
 </head>
@@ -112,7 +123,8 @@ const VIEWS = {
 const OPTS = {
   adivina: { html: '<div class="row"><label>Cifras <select id="digits">' + [3,4,5,6,7,8,9,10].map(n => `<option ${n === 4 ? 'selected' : ''}>${n}</option>`).join('') + '</select></label></div>', get: () => ({ digits: +$('#digits').value }) },
   ahorcado: { html: '<div class="row"><label>Modo <select id="modo"><option value="grupo">Grupal: uno elige la palabra</option><option value="duelo">Duelo: cada uno su palabra</option></select></label></div>', get: () => ({ modo: $('#modo').value }) },
-  desconfio: { html: '<div class="row"><label>Baraja <select id="deck"><option value="espanola-40">Española (40)</option><option value="espanola-48">Española (48)</option><option value="poker-52">Póker (52)</option></select></label></div>', get: () => ({ deck: $('#deck').value }) }
+  desconfio: { html: '<div class="row"><label>Baraja <select id="deck"><option value="espanola-40">Española (40)</option><option value="espanola-48">Española (48)</option><option value="poker-52">Póker (52)</option></select></label></div>', get: () => ({ deck: $('#deck').value }) },
+  puntos: { html: '<div class="row"><label>Tamaño <select id="psize">' + [3,4,5,6].map(n => `<option value="${n}" ${n === 4 ? 'selected' : ''}>${n}×${n} cuadrados</option>`).join('') + '</select></label></div>', get: () => ({ size: +$('#psize').value }) }
 };
 const nameOf = (r, id) => esc(r.players[r.ids.indexOf(id)] || 'Jugador');
 const gone = '<p class="msg">Alguien salió y la partida terminó.</p>';
@@ -192,6 +204,26 @@ VIEWS.desconfio = r => {
   else act = `<p class="msg">${mine ? 'Tu turno: jugá una carta' : 'Turno de ' + nm(s.turn)} (palo: ${esc(palo(s.suit))})</p>` + (mine && s.lastBy ? '<div class="row"><button onclick="move({doubt:true})">Desconfío</button></div>' : '');
   const hand = Cartas.mano(m, s.hand, mine && s.phase === 'play' && !s.pending);
   return r.mode === 'board' ? rv + seats + Cartas.dorsos(m, s.pile) + act : r.mode === 'phone' ? rv + act + hand : rv + seats + act + hand;
+};
+
+VIEWS.puntos = r => {
+  const s = r.state, b = r.mode === 'board', me = r.you, N = s.size, S = 60, M = 22, W = N * S + 2 * M;
+  if (s.abandoned) return gone;
+  const can = !b && !s.over && s.turn === me, names = ids => ids.map(id => nameOf(r, id)).join(' y ');
+  const msg = s.over ? (b ? (s.winners.length > 1 ? 'Empate entre ' + names(s.winners) : 'Ganó ' + nameOf(r, s.winners[0]))
+      : !s.winners.includes(me) ? 'Perdiste' : s.winners.length > 1 ? 'Empataste' : '¡Ganaste!')
+    : s.turn === me && !b ? 'Tu turno' : 'Turno de ' + nameOf(r, s.turn);
+  const sc = `<p>${s.order.map((id, i) => `<span class="pc-pl${!s.over && id === s.turn ? ' on' : ''}" style="color:var(--p${i})">${i + 1}. ${nameOf(r, id)}: <b>${s.scores[i]}</b></span>`).join('')}</p>`;
+  const boxes = s.boxes.flatMap((row, i) => row.map((o, j) => o === null ? '' :
+    `<rect x="${M + j * S + 4}" y="${M + i * S + 4}" width="${S - 8}" height="${S - 8}" rx="8" style="fill:var(--p${o});opacity:.3"/><text x="${M + j * S + S / 2}" y="${M + i * S + S / 2}" class="pc-lbl" style="fill:var(--p${o})">${o + 1}</text>`)).join('');
+  const L = (t, i, j, o) => {
+    const h = t === 'h', x = M + j * S, y = M + i * S, last = s.last && s.last.t === t && s.last.r === i && s.last.c === j;
+    const hit = o === null && can ? `<rect class="pc-hit" x="${h ? x + 8 : x - 12}" y="${h ? y - 12 : y + 8}" width="${h ? S - 16 : 24}" height="${h ? 24 : S - 16}" onclick="move({t:'${t}',r:${i},c:${j}})"/>` : '';
+    return `<g>${hit}<line x1="${x}" y1="${y}" x2="${h ? x + S : x}" y2="${h ? y : y + S}" class="pc-ln${o !== null ? ' set' : ''}${last ? ' last' : ''}"${o !== null ? ` style="stroke:var(--p${o})"` : ''}/></g>`;
+  };
+  const lines = s.h.flatMap((row, i) => row.map((o, j) => L('h', i, j, o))).join('') + s.v.flatMap((row, i) => row.map((o, j) => L('v', i, j, o))).join('');
+  const dots = Array.from({ length: (N + 1) * (N + 1) }, (_, k) => `<circle class="pc-dot" cx="${M + (k % (N + 1)) * S}" cy="${M + Math.floor(k / (N + 1)) * S}" r="5"/>`).join('');
+  return `${sc}<p class="msg">${msg}</p><div class="pc"><svg viewBox="0 0 ${W} ${W}" role="img" aria-label="Tablero de puntos y cajas">${boxes}${lines}${dots}</svg></div>`;
 };
 
 // Ubicación manual de barcos: arrastrar para mover, tocar para girar.
