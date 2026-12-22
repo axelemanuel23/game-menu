@@ -18,7 +18,7 @@ module.exports = {
     ahorcado: { name: 'Ahorcado', desc: 'Adiviná la palabra letra por letra: en grupo o en duelo.', min: 2, max: 8, board: true },
     naval: { name: 'Batalla naval', desc: 'Hundí la flota de tu rival antes de que hunda la tuya.', min: 2, max: 2, board: true },
     desconfio: { name: 'Desconfío', desc: 'Juego de cartas de engaño: tirá cartas y desconfiá del rival.', min: 2, max: 6, board: true },
-    impostor: { name: 'Impostor', desc: 'Todos saben la palabra menos uno. Den pistas y descubran quién es.', min: 3, max: 10, board: true },
-    puntos: { name: 'Cajas y puntos', desc: 'Uní puntos, cerrá cuadrados y sumá: quien cierra repite turno.', min: 2, max: 4, board: true }
+    impostor: { name: 'Impostor', desc: 'Todos conocen la palabra menos uno: descubrilo con pistas.', min: 3, max: 8, board: true },
+    puntos: { name: 'Puntos y cajas', desc: 'Uní puntos y cerrá más cuadrados que tus rivales.', min: 2, max: 4, board: true }
   }
 };
