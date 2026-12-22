@@ -8,7 +8,8 @@ const cfg = require('./config');
 const GAMES = {
   tateti: require('./games/tateti'), adivina: require('./games/adivina'), ahorcado: require('./games/ahorcado'),
   naval: require('./games/naval'), desconfio: require('./games/desconfio'),
-  impostor: require('./games/impostor')
+  impostor: require('./games/impostor'),
+  puntos: require('./games/puntos')
 };
 
 const G = cfg.global, GRACE = G.graceSeconds * 1000;
