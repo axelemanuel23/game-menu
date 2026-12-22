@@ -61,7 +61,7 @@ booting = !!store.get('token');
 socket.on('connect', () => { if (store.get('token')) hello(store.get('role') === 'board' ? { role: 'board' } : {}); });
 socket.on('games', g => { games = g; draw(); });
 socket.on('lobby', r => { rooms = r; draw(); });
-socket.on('room', r => { if (r.status === 'waiting' || (r.state && r.state.phase === 'over')) verRol = false; room = r; draw(); });
+socket.on('room', r => { room = r; draw(); });
 socket.on('needName', () => { booting = false; me = null; room = null; draw(); });
 socket.on('session', s => {
   booting = false; me = s; store.set('token', s.token); store.set('role', s.role);
@@ -80,7 +80,7 @@ const bye = () => { socket.emit('bye'); store.set('token', ''); me = null; room 
 const pick = g => { cur = g; draw(); }, back = () => { cur = null; draw(); };
 const create = () => socket.emit('create', { game: cur, isPublic: $('#pub') ? $('#pub').checked : false, opts: OPTS[cur] ? OPTS[cur].get() : {} });
 const join = id => socket.emit('join', { id });
-const start = () => { verRol = false; socket.emit('start'); }, move = d => socket.emit('move', d);
+const start = () => socket.emit('start'), move = d => socket.emit('move', d);
 const leave = () => { socket.emit('leave'); room = null; draw(); };
 
 const loginView = () => booting ? '<p>Conectando…</p>' : `<h2>¿Cómo te llamás?</h2><div class="row"><input id="nm" maxlength="20" placeholder="Tu nombre" aria-label="Tu nombre"><button onclick="login()">Entrar</button></div><p><button class="ghost" onclick="login('board')">Usar este dispositivo como tablero</button></p>`;
@@ -112,7 +112,7 @@ const VIEWS = {
 const OPTS = {
   adivina: { html: '<div class="row"><label>Cifras <select id="digits">' + [3,4,5,6,7,8,9,10].map(n => `<option ${n === 4 ? 'selected' : ''}>${n}</option>`).join('') + '</select></label></div>', get: () => ({ digits: +$('#digits').value }) },
   ahorcado: { html: '<div class="row"><label>Modo <select id="modo"><option value="grupo">Grupal: uno elige la palabra</option><option value="duelo">Duelo: cada uno su palabra</option></select></label></div>', get: () => ({ modo: $('#modo').value }) },
-  impostor: { html: '<div class="row"><label><input type="checkbox" id="pista" checked> El impostor ve la categoría</label></div>', get: () => ({ pista: $('#pista') ? $('#pista').checked : true }) },
+  impostor: { html: '<div class="row"><label>Categoría <select id="cat"><option value="">Al azar</option><option>Animales</option><option>Comidas</option><option>Lugares</option><option>Objetos</option></select></label></div>', get: () => ({ cat: $('#cat').value }) },
   desconfio: { html: '<div class="row"><label>Baraja <select id="deck"><option value="espanola-40">Española (40)</option><option value="espanola-48">Española (48)</option><option value="poker-52">Póker (52)</option></select></label></div>', get: () => ({ deck: $('#deck').value }) }
 };
 const nameOf = (r, id) => esc(r.players[r.ids.indexOf(id)] || 'Jugador');
@@ -195,26 +195,26 @@ VIEWS.desconfio = r => {
   return r.mode === 'board' ? rv + seats + Cartas.dorsos(m, s.pile) + act : r.mode === 'phone' ? rv + act + hand : rv + seats + act + hand;
 };
 
-let verRol = false; // la palabra arranca tapada para que no la vea el de al lado
-const verOcultar = () => { verRol = !verRol; draw(); };
-const arriesgar = () => move({ guess: $('#imp').value });
+const sendClue = () => { const i = $('#clue'); move({ clue: i.value }); };
+const sendGuess = () => move({ guess: $('#ig').value });
 VIEWS.impostor = r => {
-  const s = r.state, me = r.you, b = r.mode === 'board', nm = id => nameOf(r, id);
+  const s = r.state, me = r.you, board = r.mode === 'board', nm = id => nameOf(r, id);
   if (s.abandoned) return gone;
-  const rol = s.isImpostor ? `Sos el impostor${s.category ? '. Categoría: ' + esc(s.category) : ''}` : `${esc(s.category || '')}: ${esc(s.word || '')}`;
-  const card = b || s.phase === 'over' ? '' : `<div class="row">${verRol ? `<p class="msg">${rol}</p>` : ''}<button class="ghost" onclick="verOcultar()">${verRol ? 'Ocultar' : 'Ver mi palabra'}</button></div>`;
-  const last = s.lastVote && s.phase === 'clues' ? `<p>${s.lastVote.out ? nm(s.lastVote.out) + ' quedó afuera y no era el impostor.' : 'Hubo empate: no salió nadie.'}</p>` : '';
-  if (s.phase === 'over') {
-    const t = s.winner === 'impostor' ? 'Ganó el impostor' : 'Ganó el grupo';
-    return `<p class="msg">${t}</p><p>El impostor era <b>${nm(s.impostor)}</b> y la palabra era <b>${esc(s.word)}</b>.${s.guess ? ' Arriesgó: ' + esc(s.guess) + '.' : ''}</p>`;
-  }
-  if (s.phase === 'guess') return card + `<p class="msg">Descubrieron a ${nm(s.impostor)}. Le queda un intento para adivinar la palabra.</p>`
-    + (me === s.impostor ? '<div class="row"><input id="imp" maxlength="30" aria-label="La palabra es"><button onclick="arriesgar()">Arriesgar</button></div>' : '');
-  const out = s.out.includes(me);
-  if (s.phase === 'clues') return card + last + `<p class="msg">Ronda ${s.round}: ${s.turn === me ? 'decí en voz alta una palabra relacionada' : 'le toca a ' + nm(s.turn)}</p>`
-    + (s.turn === me ? '<button onclick="move({said:true})">Ya la dije</button>' : '') + (out ? '<p>Te eliminaron: mirá cómo termina.</p>' : '');
-  const vote = b || out ? '' : s.myVote ? `<p>Votaste a ${nm(s.myVote)}.</p>` : `<div class="row">${s.alive.filter(i => i !== me).map(i => `<button onclick="move({vote:'${i}'})">${nm(i)}</button>`).join('')}</div>`;
-  return card + `<p class="msg">¿Quién es el impostor?</p>${vote}<p>Votaron ${s.voted.length} de ${s.alive.length}.</p>`;
+  const secret = board ? '' : s.imImpostor ? '<p class="msg">Sos el impostor. Disimulá.</p>' : `<p>Tu palabra secreta:</p><p class="msg">${esc(s.word)}</p>`;
+  const head = `<p>Categoría: <b>${s.category}</b>. Ronda ${s.round}.</p>` + (s.phase === 'end' ? '' : secret);
+  const clues = s.clues.length ? `<h3>Pistas</h3><table>${s.clues.map(c => `<tr><td>${c.round}</td><td>${nm(c.by)}</td><td>${c.text ? esc(c.text) : 'en voz alta'}</td></tr>`).join('')}</table>` : '';
+  const out = s.lastVote && s.phase === 'clue' ? `<p>${s.lastVote.out ? nm(s.lastVote.out) + ' quedó afuera y no era el impostor.' : 'Hubo empate: nadie quedó afuera.'}</p>` : '';
+  if (s.phase === 'end') return head + `<p class="msg">${s.winner === 'impostor' ? 'Ganó el impostor' : 'Ganó el grupo'}: era ${nm(s.impostor)}</p><p>La palabra era <b>${esc(s.word)}</b>.${s.guess ? ' El impostor dijo: ' + esc(s.guess) + '.' : ''}</p>` + clues;
+  if (s.phase === 'guess') return head + `<p class="msg">Descubrieron a ${nm(s.impostor)}. Si adivina la palabra, gana.</p>`
+    + (s.imImpostor ? '<div class="row"><input id="ig" maxlength="30" aria-label="Tu respuesta"><button onclick="sendGuess()">Adivinar</button></div>' : '') + clues;
+  const playing = !board && s.alive.includes(me);
+  let act;
+  if (s.phase === 'clue') act = playing && s.turn === me
+    ? '<p class="msg">Tu turno: decí una pista</p><div class="row"><input id="clue" maxlength="30" placeholder="Escribila o decila en voz alta" aria-label="Tu pista"><button onclick="sendClue()">Listo</button></div>'
+    : `<p class="msg">Turno de ${nm(s.turn)}</p>`;
+  else act = `<p class="msg">A votar: ¿quién es el impostor? (${s.voted.length} de ${s.alive.length})</p>`
+    + (playing ? `<div class="row">${s.alive.filter(i => i !== me).map(i => `<button class="${s.myVote === i ? '' : 'ghost'}" onclick="move({vote:'${i}'})">${nm(i)}</button>`).join('')}</div>` : '');
+  return head + out + (!board && !playing ? '<p>Quedaste afuera. Podés mirar.</p>' : '') + act + clues;
 };
 
 // Ubicación manual de barcos: arrastrar para mover, tocar para girar.
