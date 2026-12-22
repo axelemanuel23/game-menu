@@ -112,6 +112,7 @@ const VIEWS = {
 const OPTS = {
   adivina: { html: '<div class="row"><label>Cifras <select id="digits">' + [3,4,5,6,7,8,9,10].map(n => `<option ${n === 4 ? 'selected' : ''}>${n}</option>`).join('') + '</select></label></div>', get: () => ({ digits: +$('#digits').value }) },
   ahorcado: { html: '<div class="row"><label>Modo <select id="modo"><option value="grupo">Grupal: uno elige la palabra</option><option value="duelo">Duelo: cada uno su palabra</option></select></label></div>', get: () => ({ modo: $('#modo').value }) },
+  puntos: { html: '<div class="row"><label>Tamaño <select id="psize">' + [3,4,5,6].map(n => `<option value="${n}" ${n === 4 ? 'selected' : ''}>${n}×${n} cuadrados</option>`).join('') + '</select></label></div>', get: () => ({ size: +$('#psize').value }) },
   impostor: { html: '<div class="row"><label>Categoría <select id="cat"><option value="">Al azar</option><option>Animales</option><option>Comidas</option><option>Lugares</option><option>Objetos</option></select></label></div>', get: () => ({ cat: $('#cat').value }) },
   desconfio: { html: '<div class="row"><label>Baraja <select id="deck"><option value="espanola-40">Española (40)</option><option value="espanola-48">Española (48)</option><option value="poker-52">Póker (52)</option></select></label></div>', get: () => ({ deck: $('#deck').value }) }
 };
